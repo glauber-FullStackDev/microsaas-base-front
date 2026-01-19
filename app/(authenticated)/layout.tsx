@@ -23,17 +23,9 @@ import { useI18n } from "@/lib/i18n-context";
 import Link from "next/link";
 import { usePathname, redirect } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
+import { useNotifications, type Notification } from "@/hooks/use-notifications";
 
 type PanelType = "user-settings" | "workspace" | null;
-
-interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  read: boolean;
-  type: "info" | "success" | "warning";
-}
 
 export default function AuthenticatedLayout({
   children,
@@ -43,46 +35,18 @@ export default function AuthenticatedLayout({
   const { t } = useI18n();
   const pathname = usePathname();
   const { isAuthenticated, isLoading, user, logout } = useAuth();
+  const {
+    notifications,
+    isLoading: notificationsLoading,
+    markAsRead,
+    markAllAsRead,
+  } = useNotifications();
 
   // All useState hooks must be called before any conditional returns
   const [activePanel, setActivePanel] = useState<PanelType>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: "1",
-      title: "New team member",
-      message: "Sarah Johnson joined your workspace",
-      time: "5 min ago",
-      read: false,
-      type: "info",
-    },
-    {
-      id: "2",
-      title: "API limit warning",
-      message: "You have used 80% of your API quota",
-      time: "2 hours ago",
-      read: false,
-      type: "warning",
-    },
-    {
-      id: "3",
-      title: "Payment successful",
-      message: "Your subscription has been renewed",
-      time: "1 day ago",
-      read: true,
-      type: "success",
-    },
-    {
-      id: "4",
-      title: "Security update",
-      message: "Two-factor authentication is now enabled",
-      time: "2 days ago",
-      read: true,
-      type: "info",
-    },
-  ]);
 
   const notificationsRef = useRef<HTMLDivElement>(null);
 
@@ -133,27 +97,26 @@ export default function AuthenticatedLayout({
     return null;
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = notifications?.unreadCount;
 
-  const markAsRead = (id: string) => {
-    setNotifications(
-      notifications.map((n) => (n.id === id ? { ...n, read: true } : n))
+  const formatTime = (isoString: string) => {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diffInMinutes = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60)
     );
-  };
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map((n) => ({ ...n, read: true })));
-  };
-
-  const deleteNotification = (id: string) => {
-    setNotifications(notifications.filter((n) => n.id !== id));
+    if (diffInMinutes < 1) return "Agora";
+    if (diffInMinutes < 60) return `${diffInMinutes} min atrás`;
+    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h atrás`;
+    return `${Math.floor(diffInMinutes / 1440)}d atrás`;
   };
 
   const getNotificationColor = (type: Notification["type"]) => {
     switch (type) {
-      case "success":
+      case "SYSTEM":
         return "text-green-600";
-      case "warning":
+      case "ALERT":
         return "text-amber-600";
       default:
         return "text-primary";
@@ -246,7 +209,7 @@ export default function AuthenticatedLayout({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={markAllAsRead}
+                          onClick={() => markAllAsRead()}
                           className="text-xs"
                         >
                           <Check className="w-3 h-3 mr-1" />
@@ -257,7 +220,7 @@ export default function AuthenticatedLayout({
 
                     {/* Notifications List */}
                     <div className="max-h-[400px] overflow-y-auto">
-                      {notifications.length === 0 ? (
+                      {notifications.notifications.length === 0 ? (
                         <div className="p-8 text-center">
                           <Bell className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                           <p className="text-sm text-muted-foreground">
@@ -265,7 +228,7 @@ export default function AuthenticatedLayout({
                           </p>
                         </div>
                       ) : (
-                        notifications.map((notification) => (
+                        notifications.notifications.map((notification) => (
                           <div
                             key={notification.id}
                             className={`p-4 border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors group ${
@@ -291,7 +254,7 @@ export default function AuthenticatedLayout({
                                     {notification.title}
                                   </h4>
                                   <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                    {notification.time}
+                                    {formatTime(notification.createdAt)}
                                   </span>
                                 </div>
                                 <p className="text-sm text-muted-foreground mb-2">
@@ -309,15 +272,6 @@ export default function AuthenticatedLayout({
                                       {t("main.mark_as_read")}
                                     </button>
                                   )}
-                                  <button
-                                    onClick={() =>
-                                      deleteNotification(notification.id)
-                                    }
-                                    className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    {t("main.delete")}
-                                  </button>
                                 </div>
                               </div>
                             </div>
@@ -327,7 +281,7 @@ export default function AuthenticatedLayout({
                     </div>
 
                     {/* Footer */}
-                    {notifications.length > 0 && (
+                    {notifications.notifications.length > 0 && (
                       <div className="p-3 border-t border-border">
                         <button className="w-full text-center text-sm text-primary hover:underline font-medium">
                           {t("main.view_all")}
@@ -343,11 +297,19 @@ export default function AuthenticatedLayout({
               onClick={() => setActivePanel("user-settings")}
               className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-medium text-sm">
-                JD
-              </div>
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name || "User"}
+                  className="w-8 h-8 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-medium text-sm">
+                  {user?.name ? user.name.charAt(0).toUpperCase() : "U"}
+                </div>
+              )}
               <span className="text-sm font-medium hidden sm:inline">
-                John Doe
+                {user?.name ? user.name.split(" ")[0] : "User"}
               </span>
             </button>
           </div>

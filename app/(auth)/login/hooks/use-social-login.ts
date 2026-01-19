@@ -35,6 +35,7 @@ export const useSocialLogin = (provider: SocialProvider) => {
   return useMutation<SocialLoginResponse, SocialLoginError, void>({
     mutationFn: () => socialLogin(provider),
     onSuccess: (data) => {
+      console.log("LOGINNNNN GOOGLE ==> ", data);
       // Store tokens in localStorage or handle authentication
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("refreshToken", data.refreshToken);

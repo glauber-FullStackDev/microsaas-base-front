@@ -7,6 +7,7 @@ import { I18nProvider } from "@/lib/i18n-context";
 import { ThemeProvider } from "@/lib/theme-context";
 import { AuthProvider } from "@/context/auth-context";
 import { QueryProvider } from "@/lib/query-provider";
+import { Toaster } from "@/components/ui/toaster";
 
 const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
@@ -49,6 +50,7 @@ export default function RootLayout({
             </I18nProvider>
           </ThemeProvider>
         </QueryProvider>
+        <Toaster />
         <Analytics />
       </body>
     </html>

@@ -1,56 +1,75 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { X, Send, Mail, Shield, Eye, UserCog } from "lucide-react"
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { X, Send, Mail, Shield, Eye, UserCog } from "lucide-react";
+import { useSendInvite } from "@/hooks/user-settings";
 
 interface InviteMemberModalProps {
-  onClose: () => void
-  onInvite: (email: string, role: string, message?: string) => void
+  onClose: () => void;
+  onInvite: () => void;
 }
 
-export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps) {
-  const [email, setEmail] = useState("")
-  const [role, setRole] = useState("member")
-  const [message, setMessage] = useState("")
-  const [isSending, setIsSending] = useState(false)
+export function InviteMemberModal({
+  onClose,
+  onInvite,
+}: InviteMemberModalProps) {
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("MEMBER");
+  const [message, setMessage] = useState("");
+
+  const onSuccess = () => {
+    // Limpa os campos do formulário
+    setEmail("");
+    setRole("MEMBER");
+    setMessage("");
+    // Fecha o modal apenas em caso de sucesso
+    onInvite();
+  };
+
+  const { mutate: sendInvite, isPending: isSending } = useSendInvite();
 
   const roles = [
     {
-      value: "admin",
+      value: "OWNER",
       label: "Admin",
       description: "Can manage workspace settings and team members",
       icon: Shield,
     },
     {
-      value: "member",
+      value: "MEMBER",
       label: "Member",
       description: "Can access and use all workspace features",
       icon: UserCog,
     },
     {
-      value: "viewer",
+      value: "VIEWER",
       label: "Viewer",
       description: "Can only view workspace content",
       icon: Eye,
     },
-  ]
+  ];
 
-  const handleInvite = async () => {
-    if (!email) return
+  const handleInvite = () => {
+    if (!email) return;
 
-    setIsSending(true)
-    await new Promise((resolve) => setTimeout(resolve, 800))
-    onInvite(email, role, message)
-    setIsSending(false)
-  }
+    sendInvite(
+      { email, role: role as "OWNER" | "MEMBER" | "VIEWER" },
+      {
+        onSuccess,
+      }
+    );
+  };
 
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[60]" onClick={onClose} />
+      <div
+        className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[60]"
+        onClick={onClose}
+      />
 
       {/* Modal */}
       <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl z-[60] overflow-hidden">
@@ -59,7 +78,9 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-semibold">Invite Team Member</h2>
-              <p className="text-sm text-muted-foreground mt-1">Send an invitation to join your workspace</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Send an invitation to join your workspace
+              </p>
             </div>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="w-5 h-5" />
@@ -93,7 +114,7 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
             <Label className="text-sm font-medium">Role</Label>
             <div className="space-y-2">
               {roles.map((roleOption) => {
-                const Icon = roleOption.icon
+                const Icon = roleOption.icon;
                 return (
                   <button
                     key={roleOption.value}
@@ -107,16 +128,26 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
                     <div className="flex items-start gap-3">
                       <div
                         className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          role === roleOption.value ? "bg-primary/10" : "bg-muted"
+                          role === roleOption.value
+                            ? "bg-primary/10"
+                            : "bg-muted"
                         }`}
                       >
                         <Icon
-                          className={`w-5 h-5 ${role === roleOption.value ? "text-primary" : "text-muted-foreground"}`}
+                          className={`w-5 h-5 ${
+                            role === roleOption.value
+                              ? "text-primary"
+                              : "text-muted-foreground"
+                          }`}
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium mb-0.5">{roleOption.label}</div>
-                        <div className="text-xs text-muted-foreground">{roleOption.description}</div>
+                        <div className="font-medium mb-0.5">
+                          {roleOption.label}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {roleOption.description}
+                        </div>
                       </div>
                       {role === roleOption.value && (
                         <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
@@ -125,7 +156,7 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
                       )}
                     </div>
                   </button>
-                )
+                );
               })}
             </div>
           </div>
@@ -133,7 +164,10 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
           {/* Optional Message */}
           <div className="space-y-2">
             <Label htmlFor="invite-message" className="text-sm font-medium">
-              Personal Message <span className="text-muted-foreground font-normal">(Optional)</span>
+              Personal Message{" "}
+              <span className="text-muted-foreground font-normal">
+                (Optional)
+              </span>
             </Label>
             <textarea
               id="invite-message"
@@ -148,10 +182,19 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
 
         {/* Footer */}
         <div className="p-6 border-t border-border flex gap-3">
-          <Button variant="outline" onClick={onClose} className="flex-1 bg-transparent" disabled={isSending}>
+          <Button
+            variant="outline"
+            onClick={onClose}
+            className="flex-1 bg-transparent"
+            disabled={isSending}
+          >
             Cancel
           </Button>
-          <Button onClick={handleInvite} className="flex-1" disabled={!email || isSending}>
+          <Button
+            onClick={handleInvite}
+            className="flex-1"
+            disabled={!email || isSending}
+          >
             {isSending ? (
               <>
                 <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin mr-2" />
@@ -167,5 +210,5 @@ export function InviteMemberModal({ onClose, onInvite }: InviteMemberModalProps)
         </div>
       </div>
     </>
-  )
+  );
 }

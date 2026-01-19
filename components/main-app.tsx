@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useRef } from "react"
-import { Button } from "@/components/ui/button"
+import { useState, useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import {
   User,
   Users,
@@ -17,107 +17,72 @@ import {
   Check,
   Trash2,
   Settings,
-} from "lucide-react"
-import { SettingsPanel } from "@/components/settings-panel"
-import { WorkspacePanel } from "@/components/workspace-panel"
-import { useI18n } from "@/lib/i18n-context"
+} from "lucide-react";
+import { SettingsPanel } from "@/components/settings-panel";
+import { WorkspacePanel } from "@/components/workspace-panel";
+import { useI18n } from "@/lib/i18n-context";
+import { useNotifications, type Notification } from "@/hooks/use-notifications";
 
-type PanelType = "user-settings" | "workspace" | null
-
-interface Notification {
-  id: string
-  title: string
-  message: string
-  time: string
-  read: boolean
-  type: "info" | "success" | "warning"
-}
+type PanelType = "user-settings" | "workspace" | null;
 
 export function MainApp() {
-  const { t } = useI18n()
-  const [activePanel, setActivePanel] = useState<PanelType>(null)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [notificationsVisible, setNotificationsVisible] = useState(false)
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: "1",
-      title: "New team member",
-      message: "Sarah Johnson joined your workspace",
-      time: "5 min ago",
-      read: false,
-      type: "info",
-    },
-    {
-      id: "2",
-      title: "API limit warning",
-      message: "You have used 80% of your API quota",
-      time: "2 hours ago",
-      read: false,
-      type: "warning",
-    },
-    {
-      id: "3",
-      title: "Payment successful",
-      message: "Your subscription has been renewed",
-      time: "1 day ago",
-      read: true,
-      type: "success",
-    },
-    {
-      id: "4",
-      title: "Security update",
-      message: "Two-factor authentication is now enabled",
-      time: "2 days ago",
-      read: true,
-      type: "info",
-    },
-  ])
+  const { t } = useI18n();
+  const { notifications, isLoading, markAsRead, markAllAsRead } =
+    useNotifications();
 
-  const notificationsRef = useRef<HTMLDivElement>(null)
+  const [activePanel, setActivePanel] = useState<PanelType>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsVisible, setNotificationsVisible] = useState(false);
+
+  const notificationsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
-        setNotificationsVisible(false)
-        setTimeout(() => setNotificationsOpen(false), 200)
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setNotificationsVisible(false);
+        setTimeout(() => setNotificationsOpen(false), 200);
       }
-    }
+    };
 
     if (notificationsOpen) {
-      document.addEventListener("mousedown", handleClickOutside)
-      setTimeout(() => setNotificationsVisible(true), 10)
+      document.addEventListener("mousedown", handleClickOutside);
+      setTimeout(() => setNotificationsVisible(true), 10);
     }
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
-    }
-  }, [notificationsOpen])
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [notificationsOpen]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const unreadCount = notifications.notifications.filter((n) => !n.read).length;
 
-  const markAsRead = (id: string) => {
-    setNotifications(notifications.map((n) => (n.id === id ? { ...n, read: true } : n)))
-  }
+  const formatTime = (isoString: string) => {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diffInMinutes = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60)
+    );
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map((n) => ({ ...n, read: true })))
-  }
-
-  const deleteNotification = (id: string) => {
-    setNotifications(notifications.filter((n) => n.id !== id))
-  }
+    if (diffInMinutes < 1) return "Agora";
+    if (diffInMinutes < 60) return `${diffInMinutes} min atrás`;
+    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h atrás`;
+    return `${Math.floor(diffInMinutes / 1440)}d atrás`;
+  };
 
   const getNotificationColor = (type: Notification["type"]) => {
     switch (type) {
-      case "success":
-        return "text-green-600"
-      case "warning":
-        return "text-amber-600"
+      case "SYSTEM":
+        return "text-green-600";
+      case "ALERT":
+        return "text-amber-600";
       default:
-        return "text-primary"
+        return "text-primary";
     }
-  }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -129,13 +94,19 @@ export function MainApp() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2 hover:bg-muted rounded-lg"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
             </button>
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                 <div className="w-4 h-4 border-2 border-primary-foreground rounded" />
               </div>
-              <span className="font-semibold text-lg hidden sm:inline">Workspace</span>
+              <span className="font-semibold text-lg hidden sm:inline">
+                Workspace
+              </span>
             </div>
           </div>
 
@@ -169,20 +140,26 @@ export function MainApp() {
                 onClick={() => setNotificationsOpen(!notificationsOpen)}
               >
                 <Bell className="w-5 h-5" />
-                {unreadCount > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-accent rounded-full" />}
+                {unreadCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-accent rounded-full" />
+                )}
               </Button>
 
               {notificationsOpen && (
                 <>
                   <div
                     className={`fixed sm:absolute right-2 sm:right-0 top-16 sm:top-full sm:mt-2 w-[calc(100vw-1rem)] sm:w-96 max-w-md bg-card border border-border rounded-xl shadow-lg z-50 ${
-                      notificationsVisible ? "animate-scale-in" : "animate-scale-out"
+                      notificationsVisible
+                        ? "animate-scale-in"
+                        : "animate-scale-out"
                     }`}
                   >
                     {/* Header */}
                     <div className="flex items-center justify-between p-4 border-b border-border">
                       <div>
-                        <h3 className="font-semibold">{t("main.notifications")}</h3>
+                        <h3 className="font-semibold">
+                          {t("main.notifications")}
+                        </h3>
                         {unreadCount > 0 && (
                           <p className="text-xs text-muted-foreground">
                             {unreadCount} {t("main.unread")}
@@ -190,7 +167,12 @@ export function MainApp() {
                         )}
                       </div>
                       {unreadCount > 0 && (
-                        <Button variant="ghost" size="sm" onClick={markAllAsRead} className="text-xs">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => markAllAsRead()}
+                          className="text-xs"
+                        >
                           <Check className="w-3 h-3 mr-1" />
                           {t("main.mark_all_read")}
                         </Button>
@@ -199,13 +181,15 @@ export function MainApp() {
 
                     {/* Notifications List */}
                     <div className="max-h-[400px] overflow-y-auto">
-                      {notifications.length === 0 ? (
+                      {notifications.notifications.length === 0 ? (
                         <div className="p-8 text-center">
                           <Bell className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                          <p className="text-sm text-muted-foreground">{t("main.no_notifications")}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {t("main.no_notifications")}
+                          </p>
                         </div>
                       ) : (
-                        notifications.map((notification) => (
+                        notifications.notifications.map((notification) => (
                           <div
                             key={notification.id}
                             className={`p-4 border-b border-border last:border-b-0 hover:bg-muted/30 transition-colors group ${
@@ -215,37 +199,40 @@ export function MainApp() {
                             <div className="flex items-start gap-3">
                               <div
                                 className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                                  !notification.read ? "bg-accent" : "bg-transparent"
+                                  !notification.read
+                                    ? "bg-accent"
+                                    : "bg-transparent"
                                 }`}
                               />
 
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2 mb-1">
-                                  <h4 className={`text-sm font-medium ${getNotificationColor(notification.type)}`}>
+                                  <h4
+                                    className={`text-sm font-medium ${getNotificationColor(
+                                      notification.type
+                                    )}`}
+                                  >
                                     {notification.title}
                                   </h4>
                                   <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                    {notification.time}
+                                    {formatTime(notification.createdAt)}
                                   </span>
                                 </div>
-                                <p className="text-sm text-muted-foreground mb-2">{notification.message}</p>
+                                <p className="text-sm text-muted-foreground mb-2">
+                                  {notification.message}
+                                </p>
 
                                 <div className="flex items-center gap-2">
                                   {!notification.read && (
                                     <button
-                                      onClick={() => markAsRead(notification.id)}
+                                      onClick={() =>
+                                        markAsRead(notification.id)
+                                      }
                                       className="text-xs text-primary hover:underline"
                                     >
                                       {t("main.mark_as_read")}
                                     </button>
                                   )}
-                                  <button
-                                    onClick={() => deleteNotification(notification.id)}
-                                    className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    {t("main.delete")}
-                                  </button>
                                 </div>
                               </div>
                             </div>
@@ -255,7 +242,7 @@ export function MainApp() {
                     </div>
 
                     {/* Footer */}
-                    {notifications.length > 0 && (
+                    {notifications.notifications.length > 0 && (
                       <div className="p-3 border-t border-border">
                         <button className="w-full text-center text-sm text-primary hover:underline font-medium">
                           {t("main.view_all")}
@@ -274,7 +261,9 @@ export function MainApp() {
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-primary-foreground font-medium text-sm">
                 JD
               </div>
-              <span className="text-sm font-medium hidden sm:inline">John Doe</span>
+              <span className="text-sm font-medium hidden sm:inline">
+                John Doe
+              </span>
             </button>
           </div>
         </div>
@@ -285,8 +274,8 @@ export function MainApp() {
         <div className="md:hidden bg-card border-b border-border p-4 space-y-2">
           <button
             onClick={() => {
-              setActivePanel(null)
-              setMobileMenuOpen(false)
+              setActivePanel(null);
+              setMobileMenuOpen(false);
             }}
             className="w-full text-left px-4 py-2 rounded-lg hover:bg-muted text-sm"
           >
@@ -294,8 +283,8 @@ export function MainApp() {
           </button>
           <button
             onClick={() => {
-              setActivePanel("user-settings")
-              setMobileMenuOpen(false)
+              setActivePanel("user-settings");
+              setMobileMenuOpen(false);
             }}
             className="w-full text-left px-4 py-2 rounded-lg hover:bg-muted text-sm"
           >
@@ -303,8 +292,8 @@ export function MainApp() {
           </button>
           <button
             onClick={() => {
-              setActivePanel("workspace")
-              setMobileMenuOpen(false)
+              setActivePanel("workspace");
+              setMobileMenuOpen(false);
             }}
             className="w-full text-left px-4 py-2 rounded-lg hover:bg-muted text-sm"
           >
@@ -317,8 +306,12 @@ export function MainApp() {
       <main className="container max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
         <div className="space-y-8">
           <div>
-            <h1 className="text-3xl md:text-4xl font-semibold mb-2 text-balance">{t("main.welcome_back")}, John</h1>
-            <p className="text-muted-foreground text-lg">{t("main.workspace_ready")}</p>
+            <h1 className="text-3xl md:text-4xl font-semibold mb-2 text-balance">
+              {t("main.welcome_back")}, John
+            </h1>
+            <p className="text-muted-foreground text-lg">
+              {t("main.workspace_ready")}
+            </p>
           </div>
 
           {/* Quick Actions Grid */}
@@ -331,7 +324,9 @@ export function MainApp() {
                 <User className="w-6 h-6 text-primary" />
               </div>
               <h3 className="font-semibold mb-1">{t("main.user_profile")}</h3>
-              <p className="text-sm text-muted-foreground">{t("main.user_profile_desc")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("main.user_profile_desc")}
+              </p>
               <ChevronRight className="w-5 h-5 text-muted-foreground mt-3 group-hover:translate-x-1 transition-transform" />
             </button>
 
@@ -343,14 +338,18 @@ export function MainApp() {
                 <Building2 className="w-6 h-6 text-accent" />
               </div>
               <h3 className="font-semibold mb-1">{t("main.workspace")}</h3>
-              <p className="text-sm text-muted-foreground">{t("main.workspace_desc")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("main.workspace_desc")}
+              </p>
               <ChevronRight className="w-5 h-5 text-muted-foreground mt-3 group-hover:translate-x-1 transition-transform" />
             </button>
 
             <div className="bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20 rounded-2xl p-6">
               <Crown className="w-12 h-12 text-primary mb-4" />
               <h3 className="font-semibold mb-1">{t("main.upgrade_plan")}</h3>
-              <p className="text-sm text-muted-foreground mb-4">{t("main.upgrade_desc")}</p>
+              <p className="text-sm text-muted-foreground mb-4">
+                {t("main.upgrade_desc")}
+              </p>
               <Button size="sm" className="mt-auto">
                 <Zap className="w-4 h-4 mr-2" />
                 {t("main.upgrade")}
@@ -362,7 +361,9 @@ export function MainApp() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">{t("main.api_calls")}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("main.api_calls")}
+                </span>
                 <Zap className="w-4 h-4 text-accent" />
               </div>
               <div className="text-2xl font-semibold">2,847</div>
@@ -376,19 +377,25 @@ export function MainApp() {
 
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">{t("main.team_members")}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("main.team_members")}
+                </span>
                 <Users className="w-4 h-4 text-primary" />
               </div>
               <div className="text-2xl font-semibold">3 / 5</div>
               <div className="mt-2 h-1.5 bg-muted rounded-full overflow-hidden">
                 <div className="h-full bg-primary w-[60%]" />
               </div>
-              <p className="text-xs text-muted-foreground mt-2">2 {t("main.seats_available")}</p>
+              <p className="text-xs text-muted-foreground mt-2">
+                2 {t("main.seats_available")}
+              </p>
             </div>
 
             <div className="bg-card border border-border rounded-xl p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-muted-foreground">{t("main.storage")}</span>
+                <span className="text-sm text-muted-foreground">
+                  {t("main.storage")}
+                </span>
                 <Shield className="w-4 h-4 text-chart-3" />
               </div>
               <div className="text-2xl font-semibold">4.2 GB</div>
@@ -412,7 +419,9 @@ export function MainApp() {
       )}
 
       {/* Workspace Panel - Now uses activePanel instead of view and isPanelOpen */}
-      {activePanel === "workspace" && <WorkspacePanel onClose={() => setActivePanel(null)} />}
+      {activePanel === "workspace" && (
+        <WorkspacePanel onClose={() => setActivePanel(null)} />
+      )}
     </div>
-  )
+  );
 }

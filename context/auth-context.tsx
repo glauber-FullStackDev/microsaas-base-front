@@ -12,7 +12,7 @@ import httpClient from "@/lib/http-client";
 
 type AuthContextType = {
   isAuthenticated: boolean;
-  user: { name: string; email: string } | null;
+  user: { name: string; email: string; avatarUrl?: string } | null;
   login: (email: string, name?: string) => void;
   loginWithTokens: (
     accessToken: string,
@@ -29,9 +29,11 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState<{ name: string; email: string } | null>(
-    null
-  );
+  const [user, setUser] = useState<{
+    name: string;
+    email: string;
+    avatarUrl?: string;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const router = useRouter();
@@ -108,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const normalizedUser = {
       name: userData.name || userData.displayName || "User",
       email: userData.email || "",
+      avatarUrl: userData.avatarUrl || "",
     };
 
     // Atualizar estado de autenticação
