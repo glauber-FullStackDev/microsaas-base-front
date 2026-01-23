@@ -155,3 +155,72 @@ export interface BillingError {
     path: string[];
   }>;
 }
+
+// Types for Plan Features
+export interface PlanFeature {
+  key: string;
+  name: string;
+  description: string;
+  maxValue?: number;
+  unit: string;
+  category: string;
+}
+
+// Types for Current Plan API
+export interface CurrentPlan {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  priceCents: number;
+  priceFormatted: string;
+  currency: string;
+  interval: string;
+  isActive: boolean;
+  features?: PlanFeature[];
+}
+
+export interface CurrentPlanResponse {
+  plan: CurrentPlan;
+  isActive: boolean;
+}
+
+export interface CurrentPlanError {
+  message: string;
+  statusCode?: number;
+  errors?: Array<{
+    code: string;
+    expected: string[];
+    received: string;
+    path: string[];
+  }>;
+}
+
+// Types for Available Plans API
+export interface AvailablePlan {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  priceCents: number;
+  priceFormatted: string;
+  currency: string;
+  interval: string;
+  isActive: boolean;
+  features?: PlanFeature[];
+}
+
+export interface AvailablePlansResponse {
+  plans: AvailablePlan[];
+}
+
+export interface AvailablePlansError {
+  message: string;
+  statusCode?: number;
+  errors?: Array<{
+    code: string;
+    expected: string[];
+    received: string;
+    path: string[];
+  }>;
+}

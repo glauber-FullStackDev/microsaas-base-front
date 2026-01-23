@@ -186,7 +186,9 @@ class HttpClient {
 
 // Instância singleton do cliente HTTP
 const httpClient = new HttpClient({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3002/api",
+  baseURL:
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    "https://testebackend.fullstackmaster.io/api",
   timeout: 10000,
 });
 

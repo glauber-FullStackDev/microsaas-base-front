@@ -1,32 +1,43 @@
-"use client"
+"use client";
 
-import { Check } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 export interface PlanFeature {
-  text: string
-  included: boolean
+  text: string;
+  included: boolean;
 }
 
 export interface Plan {
-  id: string
-  name: string
-  price: number
-  description: string
-  features: PlanFeature[]
-  isPopular?: boolean
-  isCurrent?: boolean
+  id: string;
+  name: string;
+  price: number;
+  description: string;
+  features: PlanFeature[];
+  isPopular?: boolean;
+  isCurrent?: boolean;
 }
 
 interface PlanCardProps {
-  plan: Plan
-  onUpgrade: (plan: Plan) => void
+  plan: Plan;
+  planKey?: string;
+  currentPlanKey?: string;
+  onUpgrade: (plan: Plan) => void;
 }
 
-export function PlanCard({ plan, onUpgrade }: PlanCardProps) {
-  const { name, price, description, features, isPopular, isCurrent } = plan
+export function PlanCard({
+  plan,
+  planKey,
+  currentPlanKey,
+  onUpgrade,
+}: PlanCardProps) {
+  const { name, price, description, features, isPopular, isCurrent } = plan;
+
+  // Check if this is a FREE plan and user has a paid plan
+  const isFreeplanWithPaidUser =
+    planKey === "free" && currentPlanKey && currentPlanKey !== "free";
 
   return (
     <div
@@ -48,7 +59,10 @@ export function PlanCard({ plan, onUpgrade }: PlanCardProps) {
             </Badge>
           )}
           {isCurrent && (
-            <Badge variant="outline" className="text-xs border-primary text-primary">
+            <Badge
+              variant="outline"
+              className="text-xs border-primary text-primary"
+            >
               Plano atual
             </Badge>
           )}
@@ -86,21 +100,28 @@ export function PlanCard({ plan, onUpgrade }: PlanCardProps) {
       </ul>
 
       {/* CTA */}
-      <Button
-        onClick={() => onUpgrade(plan)}
-        disabled={isCurrent}
-        className={cn(
-          "w-full",
-          isPopular
-            ? "bg-primary text-primary-foreground hover:bg-primary/90"
-            : isCurrent
-            ? "bg-secondary text-secondary-foreground cursor-not-allowed"
-            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-        )}
-        variant={isPopular ? "default" : "secondary"}
-      >
-        {isCurrent ? "Plano atual" : "Fazer upgrade"}
-      </Button>
+      {!isFreeplanWithPaidUser && (
+        <Button
+          onClick={() => onUpgrade(plan)}
+          disabled={isCurrent}
+          className={cn(
+            "w-full",
+            isPopular
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
+              : isCurrent
+              ? "bg-secondary text-secondary-foreground cursor-not-allowed"
+              : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+          )}
+          variant={isPopular ? "default" : "secondary"}
+        >
+          {isCurrent ? "Plano atual" : "Fazer upgrade"}
+        </Button>
+      )}
+      {isFreeplanWithPaidUser && (
+        <div className="w-full p-3 text-center text-sm text-muted-foreground border border-dashed border-muted-foreground/30 rounded-md">
+          Você já possui um plano pago
+        </div>
+      )}
     </div>
-  )
+  );
 }

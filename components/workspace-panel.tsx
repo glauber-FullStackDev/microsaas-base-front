@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { InviteMemberModal } from "@/components/invite-member-modal";
+import { CancelPlanModal } from "@/components/cancel-plan-modal";
 import {
   useGetCurrentWorkspace,
   useGetWorkspaceSettings,
@@ -34,6 +36,7 @@ import {
   useCancelInvite,
   useGetBillingDashboard,
   useBillingQuota,
+  useCancelPlan,
 } from "@/hooks/user-settings";
 import { useDebounceWorkspaceUpdate } from "@/hooks/use-debounced-workspace-update";
 import { formatDistanceToNow } from "date-fns";
@@ -63,8 +66,10 @@ interface PendingInvite {
 }
 
 export function WorkspacePanel({ onClose }: WorkspacePanelProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("general");
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [cancelPlanModalOpen, setCancelPlanModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -132,6 +137,10 @@ export function WorkspacePanel({ onClose }: WorkspacePanelProps) {
   const { data: apiCallsQuota } = useBillingQuota("api_requests_per_month");
   const { data: storageQuota } = useBillingQuota("storage");
 
+  // Hook para cancelar plano
+  const { mutate: cancelPlanMutation, isPending: isCancellingPlan } =
+    useCancelPlan();
+
   const teamMembers = workspaceMembers?.members?.length
     ? workspaceMembers.members.map((member) => ({
         id: member.id,
@@ -169,6 +178,20 @@ export function WorkspacePanel({ onClose }: WorkspacePanelProps) {
 
   const handleCancelInvite = (id: string) => {
     cancelInvite(id);
+  };
+
+  const handleCancelPlan = (data: { reason?: string; feedback?: string }) => {
+    cancelPlanMutation(data, {
+      onSuccess: (response) => {
+        setCancelPlanModalOpen(false);
+        // Show success message based on response
+        console.log("Plan cancelled successfully:", response);
+      },
+      onError: (error) => {
+        console.error("Failed to cancel plan:", error);
+        // Error will be handled by the mutation's onError
+      },
+    });
   };
 
   const getRoleColor = (role: string) => {
@@ -852,8 +875,12 @@ export function WorkspacePanel({ onClose }: WorkspacePanelProps) {
                       <Button
                         variant="outline"
                         className="w-full bg-transparent"
+                        onClick={() => {
+                          handleClose();
+                          router.push("/plans");
+                        }}
                       >
-                        Upgrade to Enterprise
+                        Upgrade
                       </Button>
                     </div>
 
@@ -985,6 +1012,29 @@ export function WorkspacePanel({ onClose }: WorkspacePanelProps) {
                         </div>
                       </div>
                     </div>
+
+                    {/* Plan Cancellation - Only show if not on free plan */}
+                    {billingData?.currentPlan?.name !== "Free" && (
+                      <div className="border-t border-border pt-6">
+                        <div className="mb-4">
+                          <h3 className="text-lg font-semibold text-destructive mb-1">
+                            Cancelar Plano
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            Cancele sua assinatura atual. Você continuará tendo
+                            acesso até o final do período de cobrança.
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          className="text-destructive hover:bg-destructive/10 w-full bg-transparent"
+                          onClick={() => setCancelPlanModalOpen(true)}
+                        >
+                          <X className="w-4 h-4 mr-2" />
+                          Cancelar Plano Atual
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   {!billingData && !billingError && (
@@ -1009,6 +1059,31 @@ export function WorkspacePanel({ onClose }: WorkspacePanelProps) {
             setInviteModalOpen(false);
             // As queries serão invalidadas automaticamente pelo hook useSendInvite
           }}
+        />
+      )}
+
+      {cancelPlanModalOpen && billingData?.currentPlan && (
+        <CancelPlanModal
+          open={cancelPlanModalOpen}
+          onOpenChange={setCancelPlanModalOpen}
+          currentPlan={{
+            name: billingData.currentPlan.name || "Current Plan",
+            price: billingData.currentPlan.priceCents
+              ? billingData.currentPlan.priceCents / 100
+              : 0,
+          }}
+          onConfirm={handleCancelPlan}
+          isLoading={isCancellingPlan}
+          freeReactivationDate={
+            // Calculate approximate free plan reactivation date
+            // This would ideally come from the API response
+            new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          }
+          currentPlanEndsAt={
+            // Calculate current plan end date
+            // This would ideally come from the billing data
+            new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          }
         />
       )}
     </>

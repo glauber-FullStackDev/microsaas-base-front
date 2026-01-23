@@ -12,6 +12,7 @@ export interface BillingPlan {
   currency: string;
   interval: string;
   isActive: boolean;
+  renewalDays: number;
 }
 
 export interface BillingQuota {
